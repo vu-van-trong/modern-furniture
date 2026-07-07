@@ -9,6 +9,23 @@
   body {
     @apply font-sans text-gray-900;
   }
+
+  @media (max-width: 767px) {
+    html,
+    body,
+    #root {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    img,
+    picture,
+    video,
+    canvas,
+    svg {
+      max-width: 100%;
+    }
+  }
 }
 
 @layer utilities {

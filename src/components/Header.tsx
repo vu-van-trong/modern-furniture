@@ -4,6 +4,7 @@ import { User, ShoppingBag, Search, Menu, X, ChevronDown, ChevronRight, Info, Lo
 import { cn } from '@/src/lib/utils';
 import { useCartStore } from '@/src/store/cartStore';
 import { useToastStore } from '@/src/store/toastStore';
+import { useAuthStore } from '@/src/store/authStore';
 
 const MENU_ITEMS = [
   {
@@ -29,11 +30,11 @@ const MENU_ITEMS = [
     ],
   },
   {
-    title: "LOOKBOOK",
+    title: "Thư viện cảm hứng",
     path: "/lookbook",
   },
   {
-    title: "Blog",
+    title: "Tin tức",
     path: "/blogs/news",
     submenu: [
       { title: "Xu hướng thiết kế", path: "/blogs/news?category=design" },
@@ -41,7 +42,7 @@ const MENU_ITEMS = [
     ],
   },
   {
-    title: "Landing Page",
+    title: "Trang đích",
     path: "/landing",
   },
 ];
@@ -56,10 +57,24 @@ export default function Header() {
   // Auth States
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const currentUser = useAuthStore((state) => state.currentUser);
+  const login = useAuthStore((state) => state.login);
+  const logout = useAuthStore((state) => state.logout);
+  const register = useAuthStore((state) => state.register);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [regForm, setRegData] = useState({ fullName: '', email: '', password: '', confirmPassword: '', phone: '' });
   const [authError, setAuthError] = useState('');
+
+  const resetAuthForms = () => {
+    setLoginForm({ email: '', password: '' });
+    setRegData({ fullName: '', email: '', password: '', confirmPassword: '', phone: '' });
+    setAuthError('');
+  };
+
+  const closeAuthModal = () => {
+    setIsAuthModalOpen(false);
+    resetAuthForms();
+  };
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -84,16 +99,8 @@ export default function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [lastScrollY]);
 
-  // Load user session
-  useEffect(() => {
-    const savedUser = localStorage.getItem('currentUser');
-    if (savedUser) {
-      setCurrentUser(JSON.parse(savedUser));
-    }
-  }, []);
-
   // Auth Logic
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     if (!loginForm.email || !loginForm.password) {
@@ -101,20 +108,16 @@ export default function Header() {
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem('users') || '[]');
-    const user = users.find((u: any) => u.email === loginForm.email && u.password === loginForm.password);
-
-    if (user) {
-      localStorage.setItem('currentUser', JSON.stringify(user));
-      setCurrentUser(user);
-      setIsAuthModalOpen(false);
-      showToast(`Chào mừng trở lại, ${user.fullName}`);
+    const result = await login(loginForm.email, loginForm.password);
+    if (result.success) {
+      closeAuthModal();
+      showToast(`Chào mừng trở lại, ${loginForm.email}`);
     } else {
       setAuthError('Email hoặc mật khẩu không chính xác');
     }
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     if (!regForm.fullName || !regForm.email || !regForm.password || !regForm.phone) {
@@ -126,30 +129,27 @@ export default function Header() {
       return;
     }
 
-    const users = JSON.parse(localStorage.getItem('users') || '[]');
-    if (users.find((u: any) => u.email === regForm.email)) {
-      setAuthError('Email này đã được đăng ký');
-      return;
-    }
-
-    const newUser = {
+    const { success, message } = await register({
       fullName: regForm.fullName,
       email: regForm.email,
       password: regForm.password,
-      phone: regForm.phone
-    };
+      phone: regForm.phone,
+      avatar: '',
+      addresses: []
+    });
 
-    users.push(newUser);
-    localStorage.setItem('users', JSON.stringify(users));
-    localStorage.setItem('currentUser', JSON.stringify(newUser));
-    setCurrentUser(newUser);
-    setIsAuthModalOpen(false);
-    showToast('Đăng ký tài khoản thành công');
+    if (!success) {
+      setAuthError(message);
+      return;
+    }
+
+    closeAuthModal();
+    showToast(message);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('currentUser');
-    setCurrentUser(null);
+  const handleLogout = async () => {
+    await logout();
+    resetAuthForms();
     showToast('Đã đăng xuất');
   };
 
@@ -237,22 +237,22 @@ export default function Header() {
         isScrolled ? "fixed top-0 shadow-lg" : "relative",
         isScrolled && !isVisible ? "-translate-y-full" : "translate-y-0"
       )}>
-        <div className="py-4 md:py-6 container mx-auto px-6 md:px-10 flex items-center justify-between">
+        <div className="container mx-auto grid grid-cols-[44px_minmax(0,1fr)_72px] items-center px-3 py-4 md:flex md:justify-between md:px-10 md:py-6">
           <button 
             type="button" 
             onClick={() => setIsMobileMenuOpen(true)}
-            className="md:hidden p-2 hover:bg-gray-100 rounded-full transition-colors"
+            className="md:hidden justify-self-start p-2 hover:bg-gray-100 rounded-full transition-colors"
           >
             <Menu size={24} />
           </button>
 
-          <div className="flex-1 text-center md:text-left">
-            <Link to="/" className="text-2xl md:text-3xl font-black uppercase tracking-tighter inline-block group">
+          <div className="min-w-0 text-center md:flex-1 md:text-left">
+            <Link to="/" className="inline-block max-w-full truncate whitespace-nowrap text-[20px] font-black uppercase leading-none tracking-tighter min-[380px]:text-[21px] sm:text-2xl md:text-3xl group">
               MODERN<span className="text-[#9c4533] group-hover:text-black transition-colors">FURNITURE</span>
             </Link>
           </div>
 
-          <div className="flex items-center gap-4 md:gap-6">
+          <div className="flex w-full items-center justify-end gap-3 justify-self-end md:w-auto md:gap-6">
             <Search 
               size={22} 
               className="cursor-pointer hover:text-[#9c4533] transition-transform hover:scale-110 hidden md:block" 
@@ -263,9 +263,23 @@ export default function Header() {
             <div className="relative group">
               <div 
                 className="flex items-center gap-2 cursor-pointer hover:text-[#9c4533] transition-colors"
-                onClick={() => currentUser ? null : setIsAuthModalOpen(true)}
+                onClick={() => {
+                  if (currentUser) {
+                    navigate('/profile');
+                  } else {
+                    setIsAuthModalOpen(true);
+                  }
+                }}
               >
-                <User size={22} />
+                {currentUser?.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt="Avatar"
+                    className="w-8 h-8 rounded-full object-cover border border-gray-200"
+                  />
+                ) : (
+                  <User size={22} />
+                )}
                 {currentUser && (
                   <span className="hidden lg:block text-sm font-bold truncate max-w-[100px]">
                     {currentUser.fullName.split(' ').pop()}
@@ -281,6 +295,18 @@ export default function Header() {
                       <p className="text-[11px] text-gray-400 uppercase font-bold">Tài khoản</p>
                       <p className="text-xs font-bold truncate">{currentUser.fullName}</p>
                     </div>
+                    <Link
+                      to="/profile"
+                      className="w-full flex items-center gap-2 px-4 py-2 text-left text-xs hover:bg-gray-50 text-gray-900 font-medium"
+                    >
+                      <User size={14} /> Hồ sơ của tôi
+                    </Link>
+                    <Link
+                      to="/orders"
+                      className="w-full flex items-center gap-2 px-4 py-2 text-left text-xs hover:bg-gray-50 text-gray-900 font-medium"
+                    >
+                      <ShoppingBag size={14} /> Đơn hàng của tôi
+                    </Link>
                     <button 
                       onClick={handleLogout}
                       className="w-full flex items-center gap-2 px-4 py-2 text-left text-xs hover:bg-gray-50 text-red-600 font-medium"
@@ -301,7 +327,7 @@ export default function Header() {
               </Link>
               
               {/* Quick View Cart Dropdown */}
-              <div className="absolute right-0 top-full pt-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-[1000] pointer-events-none group-hover:pointer-events-auto">
+              <div className="absolute right-0 top-full z-[1000] hidden pt-4 opacity-0 invisible transition-all duration-300 pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100 group-hover:visible md:block">
                 <div className="bg-white shadow-2xl border border-gray-100 rounded-sm p-4 w-[320px]">
                   <h3 className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-4 border-b border-gray-50 pb-2">
                     Giỏ hàng của bạn ({cartCount})
@@ -402,10 +428,10 @@ export default function Header() {
 
       {/* --- AUTH MODAL --- */}
       {isAuthModalOpen && (
-        <div style={modalStyles.overlay} onClick={() => setIsAuthModalOpen(false)}>
+        <div style={modalStyles.overlay} onClick={closeAuthModal}>
           <div style={modalStyles.container} onClick={e => e.stopPropagation()}>
             <button 
-              onClick={() => setIsAuthModalOpen(false)}
+              onClick={closeAuthModal}
               style={{ position: 'absolute', top: '15px', right: '15px', border: 'none', background: 'none', cursor: 'pointer', color: '#888' }}
             >
               <X size={24} />
@@ -429,12 +455,14 @@ export default function Header() {
             {authError && <div style={modalStyles.error}>{authError}</div>}
 
             {authMode === 'login' ? (
-              <form onSubmit={handleLogin}>
+              <form onSubmit={handleLogin} autoComplete="off">
                 <input 
                   type="email" 
                   placeholder="Email" 
                   style={modalStyles.input}
                   value={loginForm.email}
+                  autoComplete="off"
+                  name="mf-login-email"
                   onChange={e => setLoginForm({...loginForm, email: e.target.value})}
                 />
                 <input 
@@ -442,6 +470,8 @@ export default function Header() {
                   placeholder="Mật khẩu" 
                   style={modalStyles.input}
                   value={loginForm.password}
+                  autoComplete="new-password"
+                  name="mf-login-password"
                   onChange={e => setLoginForm({...loginForm, password: e.target.value})}
                 />
                 <button type="submit" style={modalStyles.button}>Đăng nhập</button>
@@ -542,11 +572,24 @@ export default function Header() {
               </ul>
             </div>
             <div className="p-6 border-t border-gray-100 bg-gray-50 space-y-4">
-               <div 
-                className="flex items-center gap-4 text-sm font-medium text-gray-600 cursor-pointer"
-                onClick={() => { setIsMobileMenuOpen(false); setIsAuthModalOpen(true); }}
-              >
-                <User size={20} /> {currentUser ? currentUser.fullName : 'Đăng nhập / Đăng ký'}
+               <div className="flex items-center gap-4 text-sm font-medium text-gray-600">
+                <User size={20} />
+                {currentUser ? (
+                  <Link
+                    to="/profile"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-gray-600 hover:text-[#9c4533] transition-colors"
+                  >
+                    {currentUser.fullName}
+                  </Link>
+                ) : (
+                  <button
+                    onClick={() => { setIsMobileMenuOpen(false); setIsAuthModalOpen(true); }}
+                    className="text-gray-600 hover:text-[#9c4533] transition-colors"
+                  >
+                    Đăng nhập / Đăng ký
+                  </button>
+                )}
               </div>
               <div className="text-[11px] text-gray-400 text-center uppercase tracking-widest">
                 © 2026 Modern Furniture

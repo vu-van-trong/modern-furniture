@@ -5,120 +5,7 @@ import { cn } from '@/src/lib/utils';
 import { useCartStore } from '@/src/store/cartStore';
 import { useToastStore } from '@/src/store/toastStore';
 import ProductCard from '../components/ProductCard';
-
-const products = [
-  {
-    id: 'loa-bluetooth-bo-beoplay',
-    name: 'Loa Bluetooth B&O Beoplay',
-    price: 4550000,
-    image: 'https://product.hstatic.net/1000309459/product/sp2-1_ee610e766bb440738090133fd553280f_ff6e0900534d42ca805e7aa9f7e5578d_grande.jpg',
-    room: ['working']
-  },
-  {
-    id: 'ghe-tua-lung-phong-khach-s004',
-    name: 'Ghế tựa lưng phòng khách S004',
-    price: 2400000,
-    comparePrice: 3200000,
-    discount: 25,
-    image: 'https://product.hstatic.net/1000309459/product/sp10-1_bee2a9c0558d4324bf174ec4dca83071_d2c27994d7be4d71b388b3c9f95826c2_grande.jpg',
-    room: ['living']
-  },
-  {
-    id: 'ghe-trung-treo-oval',
-    name: 'Ghế trứng treo Oval',
-    price: 1300000,
-    image: 'https://product.hstatic.net/1000309459/product/sp3_97f7ec448aae411f907b7ab4d04d0e52_fc6e8187831c46299c2e264d992aa10b_grande.jpg',
-    room: ['living']
-  },
-  {
-    id: 'ghe-sofa-phong-khach-s003',
-    name: 'Ghế Sofa phòng khách S003',
-    price: 6800000,
-    comparePrice: 7900000,
-    discount: 14,
-    image: 'https://product.hstatic.net/1000309459/product/sp9-1_a13a66828d904b0388e03b4b12fdbea0_b699f1d6595244148610a17d3a3393f9_grande.jpg',
-    room: ['living']
-  },
-  {
-    id: 'ghe-sofa-giuong-keo-roots',
-    name: 'Ghế sofa giường kéo Roots',
-    price: 7200000,
-    comparePrice: 7800000,
-    discount: 8,
-    image: 'https://product.hstatic.net/1000309459/product/sp7-1_83fd0de6ab8b437d9b28cf50ad5e69cb_ef26305786114080bc65e3de534bfd69_grande.jpg',
-    room: ['living', 'bedroom']
-  },
-  {
-    id: 'ghe-phong-khach-arctander',
-    name: 'Ghế phòng khách Arctander',
-    price: 799000,
-    comparePrice: 999000,
-    discount: 20,
-    image: 'https://product.hstatic.net/1000309459/product/sp1-1_8b56d5f805744ca98b24545ae72d3cb4_c596aa3fb2e7428a87cdf3b0567c2d8a_grande.jpg',
-    room: ['living']
-  },
-  {
-    id: 'thang-go-nho-but001',
-    name: 'Thang gỗ nhỏ But001',
-    price: 650000,
-    image: 'https://product.hstatic.net/1000309459/product/sp6-1_fa3959f8d78047608cc52380bf7a5069_3e2dc22276ed4b41a4ac8afe7b00ce82_grande.jpg',
-    room: ['working']
-  },
-  {
-    id: 'ghe-go-bap-benh-iconic',
-    name: 'Ghế gỗ bập bênh Iconic',
-    price: 700000,
-    comparePrice: 890000,
-    discount: 21,
-    image: 'https://product.hstatic.net/1000309459/product/sp5-2_fde6cf697c5343489c0715a2a77c9161_8ccf08b77b384087b8e47d0d62541382_grande.jpg',
-    room: ['bedroom', 'living']
-  },
-  {
-    id: 'den-treo-sang-trong-hubert',
-    name: 'Đèn treo sang trọng Hubert',
-    price: 1200000,
-    soldOut: true,
-    image: 'https://product.hstatic.net/1000309459/product/sp4-2_97670563a9c9462e91b405158f85b77a_1e84319ca6f74a5fbe7043f038a05166_grande.jpg',
-    room: ['living']
-  },
-  {
-    id: 'den-de-ban-gon-nhe-petite',
-    name: 'Đèn để bàn gọn nhẹ Petite',
-    price: 690000,
-    image: 'https://product.hstatic.net/1000309459/product/sp8-1_5d1c7dc8e938478290333f2625515d68_28699549035a4a1e8823d70b9a6f8388_grande.jpg',
-    room: ['working', 'bedroom']
-  },
-  {
-    id: 'ban-xep-gon-nhe-tb01',
-    name: 'Bàn xếp gọn nhẹ TB01',
-    price: 1300000,
-    image: 'https://product.hstatic.net/1000309459/product/sp11-1_f33d1b5977c84d01ac0037fdcb6c7317_2430fe7863a34cbf9f2190326cd08dab_grande.jpg',
-    room: ['working']
-  },
-  {
-    id: 'am-tra-inox-khong-ghi',
-    name: 'Ấm trà inox không ghỉ',
-    price: 890000,
-    comparePrice: 1250000,
-    discount: 29,
-    image: 'https://product.hstatic.net/1000309459/product/sp12-1_5316e032a8b0403b8fe26c4cd6bef167_35e9cf348a3b4df28059491ff6c6ff08_grande.jpg'
-  },
-  {
-    id: 'sofa-giuong-pvc-xuat-khau-so-226',
-    name: 'Sofa giường PVC xuất khẩu SO-226',
-    price: 4130000,
-    comparePrice: 4359000,
-    discount: 5,
-    image: 'https://product.hstatic.net/1000309459/product/pro17_a40384c66baa4040b9fecd033f111dec_grande.jpg'
-  },
-  {
-    id: 'ghe-van-phong-chan-xoay',
-    name: 'Ghế Văn Phòng Chân Xoay',
-    price: 969000,
-    image: 'https://product.hstatic.net/1000309459/product/pro6_c3480a33e39042e599b90dfd098160df_grande.jpg',
-    room: ['working']
-  }
-];
+import { useProductStore } from '../store/productStore';
 
 // 1. Định nghĩa mảng hiển thị cho UI Sidebar
 const PRICE_FILTER_OPTIONS = [
@@ -142,6 +29,7 @@ const PRICE_FILTERS: Record<string, (price: number) => boolean> = {
 const COLOR_FILTERS = ['#ef5777', '#ffd32a', '#d2dae2', '#3c40c6', '#0be881', '#f53b57', '#0fbcf9', '#000000', '#ffffff', '#ff3f34', '#a55eea', '#6ab04c', '#0c2461', '#f1a874'];
 
 export default function Collection() {
+  const products = useProductStore((state) => state.products);
   const addToCart = useCartStore((state) => state.addToCart);
   const showToast = useToastStore((state) => state.showToast);
   const navigate = useNavigate();
@@ -160,7 +48,7 @@ export default function Collection() {
       const matchesColor = !selectedColor || true; // Mặc định true nếu sản phẩm chưa có mảng màu cụ thể
       return matchesRoom && matchesPrice && matchesColor;
     });
-  }, [roomQuery, selectedPriceRange, selectedColor]);
+  }, [products, roomQuery, selectedPriceRange, selectedColor]);
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans text-gray-800">
@@ -264,10 +152,10 @@ export default function Collection() {
                   key={product.id}
                   product={{
                     id: product.id,
-                    title: product.name,
+                    title: product.title,
                     price: product.price,
                     comparePrice: product.comparePrice,
-                    label: product.discount ? `-${product.discount}%` : undefined,
+                    label: product.label,
                     soldOut: product.soldOut,
                     image: product.image,
                   }}

@@ -204,11 +204,7 @@ export default function Blog() {
               </div>
 
               {/* Pagination (Simplified) */}
-              <div className="mt-16 flex justify-center items-center gap-2">
-                <button className="w-10 h-10 flex items-center justify-center rounded-full bg-black text-white font-bold">1</button>
-                <button className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-100 transition-colors font-bold text-gray-600 font-mono italic">2</button>
-                <button className="w-10 h-10 flex items-center justify-center rounded-full border border-gray-200 hover:bg-gray-100 transition-colors font-bold text-gray-600 font-mono">3</button>
-              </div>
+              
             </div>
           </div>
         </div>

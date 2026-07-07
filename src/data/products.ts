@@ -19,7 +19,16 @@ export interface ProductFull {
   categoryPath: string;
   variants: { name: string; value: string; color: string; soldout?: boolean }[];
   description: string;
+  room?: string[];
 }
+
+export const formatPrice = (price: number) => {
+  return new Intl.NumberFormat('vi-VN').format(price) + '₫';
+};
+
+export const calculateDiscountPercent = (price: number, comparePrice: number) => {
+  return Math.round(100 - (price / comparePrice) * 100);
+};
 
 export const allProductsDB: ProductFull[] = [
   {
@@ -43,6 +52,7 @@ export const allProductsDB: ProductFull[] = [
       { name: 'Kem', value: 'Kem', color: '#c9a882', soldout: true },
     ],
     description: '<p>Dòng sản phẩm xuất khẩu được sản xuất tại Nhà Máy Việt Nam theo tiêu chuẩn Châu Âu. Nguồn gốc nguyên vật liệu cũng như chất lượng, độ bền sản phẩm đã được kiểm chứng bởi các nhà nhập khẩu Âu Mỹ</p><p><strong>CHẤT LIỆU</strong></p><p>Khung sườn: gỗ dầu (Việt Nam) đã xử lý mối mọt theo tiêu chuẩn xuất khẩu Châu Âu<br/>Nệm mút: nhập khẩu từ Malaysia<br/>Chỉ may: nhập khẩu từ Anh Quốc<br/>Da/PVC/Vải: Da Bò nhập khẩu từ Ý / PVC nhập khẩu từ Thái Lan / Vải nhập khẩu từ Hàn Quốc</p><p><strong>Hướng dẫn bảo quản</strong></p><ul><li>Tránh để đồ quá nóng hoặc quá lạnh trực tiếp lên bề mặt gỗ</li><li>Sử dụng vải khô để làm sạch bề mặt gỗ ngay khi bị bẩn</li><li>Khuyến nghị dùng sáp và xi bóng gỗ để chà sạch ít nhất 6 tháng một lần</li></ul>',
+    room: ['living']
   },
   {
     id: 'am-tra-inox-khong-ghi',
@@ -62,6 +72,7 @@ export const allProductsDB: ProductFull[] = [
       { name: 'Bạc', value: 'Bạc', color: '#c0c0c0' },
     ],
     description: '<p>Ấm trà inox cao cấp, không gỉ sét theo thời gian. Thiết kế hiện đại, phù hợp với không gian bếp và phòng khách sang trọng.</p><p><strong>CHẤT LIỆU</strong></p><p>Inox 304 cao cấp, không chứa BPA, an toàn cho sức khỏe. Tay cầm chịu nhiệt, đáy từ tính phù hợp bếp từ.</p>',
+    room: []
   },
   {
     id: 'ban-xep-gon-nhe-tb01',
@@ -80,6 +91,7 @@ export const allProductsDB: ProductFull[] = [
       { name: 'Trắng', value: 'Trắng', color: '#f5f5f5' },
     ],
     description: '<p>Bàn xếp gọn thiết kế thông minh, tiết kiệm không gian. Khung nhôm cao cấp, mặt bàn gỗ MDF phủ melamine chống xước.</p><p><strong>Kích thước:</strong> 60×40cm (gấp lại: 60×5cm)</p><p><strong>Trọng lượng:</strong> 2.5kg — dễ dàng mang theo</p>',
+    room: ['working']
   },
   {
     id: 'den-de-ban-gon-nhe-petite',
@@ -98,6 +110,7 @@ export const allProductsDB: ProductFull[] = [
       { name: 'Đen', value: 'Đen', color: '#1a1a1a' },
     ],
     description: '<p>Đèn để bàn thiết kế tối giản, ánh sáng ấm áp tạo không gian thư giãn lý tưởng. Phù hợp với bàn làm việc, đầu giường hoặc kệ sách.</p><p><strong>Công suất:</strong> 9W LED, ánh sáng vàng 3000K</p><p><strong>Vật liệu:</strong> Khung sắt sơn tĩnh điện, chụp vải chống bám bụi</p>',
+    room: ['working', 'bedroom']
   },
   {
     id: 'den-treo-sang-trong-hubert',
@@ -116,6 +129,7 @@ export const allProductsDB: ProductFull[] = [
       { name: 'Vàng đồng', value: 'Vàng đồng', color: '#b8860b' },
     ],
     description: '<p>Đèn treo trần phong cách Bắc Âu sang trọng, điểm nhấn hoàn hảo cho phòng ăn và phòng khách cao cấp.</p><p><strong>Vật liệu:</strong> Khung đồng nguyên chất, dây treo điều chỉnh độ cao</p><p><strong>Bóng đèn:</strong> E27, tương thích với bóng Edison vintage</p>',
+    room: ['living']
   },
   {
     id: 'ghe-go-bap-benh-iconic',
@@ -136,6 +150,7 @@ export const allProductsDB: ProductFull[] = [
       { name: 'Walnut', value: 'Walnut', color: '#5c4033' },
     ],
     description: '<p>Ghế bập bênh gỗ thiết kế theo phong cách Scandinavian, mang lại cảm giác thư giãn tuyệt vời. Gỗ tự nhiên được xử lý chống mối mọt và chống ẩm.</p><p><strong>Kích thước:</strong> D100 × R60 × C90cm</p><p><strong>Tải trọng tối đa:</strong> 120kg</p>',
+    room: ['bedroom', 'living']
   },
   {
     id: 'ghe-sofa-giuong-keo-roots',
@@ -229,6 +244,7 @@ export const allProductsDB: ProductFull[] = [
     categoryPath: '/collections/all',
     variants: [{ name: 'Trắng', value: 'Trắng', color: '#ffffff' }],
     description: '<p>Âm thanh trung thực, thiết kế tinh tế.</p>',
+    room: ['working']
   },
   {
     id: 'ghe-tua-lung-phong-khach-s004',
@@ -245,6 +261,7 @@ export const allProductsDB: ProductFull[] = [
     categoryPath: '/collections/all',
     variants: [{ name: 'Xám', value: 'Xám', color: '#d2dae2' }],
     description: '<p>Ghế tựa lưng phong cách hiện đại.</p>',
+    room: ['living']
   },
   {
     id: 'sofa-giuong-pvc-xuat-khau-so-226',
@@ -261,6 +278,7 @@ export const allProductsDB: ProductFull[] = [
     categoryPath: '/collections/all',
     variants: [{ name: 'Đen', value: 'Đen', color: '#000000' }],
     description: '<p>Sofa giường thông minh cho căn hộ nhỏ.</p>',
+    room: []
   },
   {
     id: 'ghe-van-phong-chan-xoay',
@@ -275,6 +293,7 @@ export const allProductsDB: ProductFull[] = [
     categoryPath: '/collections/all',
     variants: [{ name: 'Đen', value: 'Đen', color: '#000000' }],
     description: '<p>Hỗ trợ tư thế ngồi làm việc chuẩn.</p>',
+    room: ['working']
   },
 ];
 

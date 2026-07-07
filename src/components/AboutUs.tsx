@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
 
 export default function AboutUs() {
   return (
@@ -15,9 +16,9 @@ export default function AboutUs() {
                className="relative z-10 text-center"
             >
               <h2 className="text-white text-[54px] font-bold mb-8">Về chúng tôi</h2>
-              <a href="/pages/about-us" className="inline-block px-10 py-5 bg-white text-gray-800 uppercase font-bold text-[14px] hover:bg-black hover:text-white transition-all">
+              <Link to="/blogs/news" className="inline-block px-10 py-5 bg-white text-gray-800 uppercase font-bold text-[14px] hover:bg-black hover:text-white transition-all">
                 Xem ngay
-              </a>
+              </Link>
             </motion.div>
           </div>
           <div className="w-full md:w-1/2 flex items-center lg:px-12 p-8">

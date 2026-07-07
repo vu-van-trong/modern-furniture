@@ -4,7 +4,8 @@ import { cn } from '@/src/lib/utils';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCartStore } from '@/src/store/cartStore';
 import { useToastStore } from '@/src/store/toastStore';
-import { allProductsDB, getProductById } from '@/src/data/products';
+import type { ProductFull } from '@/src/data/products';
+import { useProductStore } from '@/src/store/productStore';
 import ProductCard from '../components/ProductCard';
 
 const formatPrice = (value: number) =>
@@ -44,7 +45,7 @@ function AccordionSection({
   );
 }
 
-function RelatedCard({ p }: { p: (typeof allProductsDB)[0] }) {
+function RelatedCard({ p }: { key?: React.Key; p: ProductFull }) {
   return (
     <ProductCard
       product={{
@@ -61,18 +62,19 @@ function RelatedCard({ p }: { p: (typeof allProductsDB)[0] }) {
 }
 
 export default function ProductDetail() {
+  const products = useProductStore((state) => state.products);
   const { id } = useParams<{ id: string }>();
   const normalizedId = id?.toString().trim().toLowerCase() ?? '';
-  const product = getProductById(normalizedId);
+  const product = products.find((item) => item.id.toLowerCase() === normalizedId);
 
-  const relatedProducts = allProductsDB
+  const relatedProducts = products
     .filter((p) => p.id.toLowerCase() !== normalizedId)
     .slice(0, 5);
 
-  const firstAvailableVariant =
-    product?.variants.find((v) => !v.soldout)?.value ??
-    product?.variants[0]?.value ??
-    '';
+  const firstAvailableVariant = 
+  product?.variants?.find((v) => !v.soldout)?.value ?? 
+  product?.variants?.[0]?.value ?? 
+  '';
 
   const [selectedVariant, setSelectedVariant] = useState(firstAvailableVariant);
   const [quantity, setQuantity] = useState(1);
@@ -94,7 +96,7 @@ export default function ProductDetail() {
       setSelectedVariant(first);
     }
     window.scrollTo(0, 0);
-  }, [id]);
+  }, [id, product]);
 
   if (!product) {
     return (

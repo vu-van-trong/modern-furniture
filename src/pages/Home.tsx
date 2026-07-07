@@ -5,12 +5,15 @@ import ProductList from '../components/ProductList';
 import PromotionBanners from '../components/PromotionBanners';
 import AboutUs from '../components/AboutUs';
 import BackToTop from '../components/BackToTop';
-import { newProducts, bestSellerProducts } from '../data/products';
+import { useProductStore } from '../store/productStore';
 
 export default function Home() {
+  const products = useProductStore((state) => state.products);
+  const newProducts = products.slice(0, 5);
+  const bestSellerProducts = products.slice(1, 7);
   return (
-    <div className="min-h-screen flex flex-col font-quicksand">
-      <main className="flex-1">
+    <div className="min-h-screen flex flex-col overflow-x-hidden font-quicksand">
+      <main className="flex-1 overflow-x-hidden">
         <HeroSlider />
         <CategoryBanners />
         <ProductList 

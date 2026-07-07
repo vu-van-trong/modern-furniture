@@ -1,26 +1,19 @@
-import { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Minus, Plus, Trash2, ArrowRight, ShoppingBag, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCartStore } from '@/src/store/cartStore';
 import { useToastStore } from '@/src/store/toastStore';
+import { useAuthStore } from '@/src/store/authStore';
+import { api } from '@/src/lib/api';
+
+const SELECTED_COUPON_KEY = 'mf_selected_coupon';
 
 export default function Cart() {
   const { items, updateQuantity, removeItem } = useCartStore();
   const navigate = useNavigate();
   const showToast = useToastStore((state) => state.showToast);
-
-  // State quản lý trạng thái đăng nhập thực tế của trang giỏ hàng
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    const savedUser = localStorage.getItem('currentUser');
-    if (savedUser) {
-      setIsLoggedIn(true);
-    } else {
-      setIsLoggedIn(false);
-    }
-  }, []); // Chạy ngay khi vào trang Giỏ hàng
+  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
 
   // State cho mã giảm giá
   const [couponCode, setCouponCode] = useState('');
@@ -29,39 +22,39 @@ export default function Cart() {
   const [couponError, setCouponError] = useState('');
 
   const formatPrice = (value: number) => {
-    return new Intl.NumberFormat('vi-VN').format(value) + '₫';
+    return `${new Intl.NumberFormat('vi-VN').format(value)}đ`;
   };
 
   const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
-  const handleApplyCoupon = () => {
+  useEffect(() => {
+    const savedCoupon = localStorage.getItem(SELECTED_COUPON_KEY);
+    if (savedCoupon) {
+      setCouponCode(savedCoupon);
+    }
+  }, []);
+
+  const handleApplyCoupon = async () => {
     const code = couponCode.trim().toUpperCase();
-    let rate = 0;
-
-    // Logic kiểm tra mã dựa trên dữ liệu từ SalePage
-    if (code === 'DEAL10') rate = 0.1;
-    else if (code === 'SALE20') rate = 0.2;
-    else if (code === 'VIP30') rate = 0.3;
-    else if (code === 'NEWBIE') rate = 0.15;
-
-    if (rate > 0) {
-      setDiscount(Math.round(subtotal * rate));
-      setAppliedCode(code);
+    try {
+      const result = await api<{ code: string; discount: number }>('/api/coupons/validate', {
+        method: 'POST',
+        body: JSON.stringify({ code, subtotal }),
+      });
+      setDiscount(result.discount);
+      setAppliedCode(result.code);
       setCouponError('');
-      showToast(`Đã áp dụng mã ${code} giảm ${rate * 100}%`);
-    } else {
+      localStorage.setItem(SELECTED_COUPON_KEY, result.code);
+      showToast(`Đã áp dụng mã ${result.code}`);
+    } catch (error) {
       setDiscount(0);
       setAppliedCode('');
-      setCouponError('Mã giảm giá không chính xác hoặc đã hết hạn');
+      setCouponError(error instanceof Error ? error.message : 'Mã giảm giá không hợp lệ');
     }
   };
-
   const handleCheckout = () => {
-    // Đọc trực tiếp lại một lần nữa để đảm bảo tính chính xác tuyệt đối lúc bấm nút
-    const savedUser = localStorage.getItem('currentUser');
-    
-    if (!savedUser) {
-      alert("Vui lòng đăng nhập để tiến hành thanh toán!");
+    if (!isLoggedIn) {
+      alert('Vui lòng đăng nhập để tiến hành thanh toán!');
       navigate('/login');
       return;
     }
@@ -103,7 +96,7 @@ export default function Cart() {
         <h1 className="text-[32px] md:text-[40px] font-bold uppercase tracking-tighter mb-12">Giỏ hàng <span className="text-gray-300 ml-2">({items.length})</span></h1>
 
         <div className="flex flex-col lg:flex-row gap-12">
-          {/* 🛒 Cart Items */}
+          {/* Cart items */}
           <div className="flex-1">
             <div className="hidden md:grid grid-cols-12 gap-4 pb-6 border-b border-gray-100 text-[11px] font-bold uppercase tracking-widest text-gray-400">
               <div className="col-span-6">Sản phẩm</div>
@@ -125,7 +118,7 @@ export default function Cart() {
                   >
                     {/* Product Info */}
                     <div className="col-span-6 flex items-center gap-6">
-                      <Link to={`/products/${item.id}`} className="w-24 h-32 shrink-0 bg-gray-50 overflow-hidden border border-gray-100">
+                      <Link to={`/product/${item.id}`} className="w-24 h-32 shrink-0 bg-gray-50 overflow-hidden border border-gray-100">
                         {item.image ? (
                           <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                         ) : (
@@ -135,7 +128,7 @@ export default function Cart() {
                         )}
                       </Link>
                       <div className="flex flex-col">
-                        <Link to={`/products/${item.id}`} className="font-bold hover:text-[#9c4533] transition-colors leading-tight mb-2">
+                        <Link to={`/product/${item.id}`} className="font-bold hover:text-[#9c4533] transition-colors leading-tight mb-2">
                           {item.name}
                         </Link>
                         {(item.size || item.variant) && (
@@ -195,12 +188,12 @@ export default function Cart() {
             </div>
           </div>
 
-          {/* 💰 Summary */}
+          {/* Summary */}
           <aside className="w-full lg:w-[380px] shrink-0">
              <div className="bg-[#f9f9f9] p-8 md:p-10 sticky top-32">
                 <h3 className="text-xl font-bold uppercase tracking-widest mb-8 border-b border-gray-200 pb-4">Tóm tắt đơn hàng</h3>
                 
-                {/* 🎫 Nhập mã giảm giá */}
+                {/* Coupon input */}
                 <div className="mb-8">
                   <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-3">Mã giảm giá</p>
                   <div className="flex gap-2">
@@ -219,7 +212,7 @@ export default function Cart() {
                     </button>
                   </div>
                   {couponError && <p className="text-red-500 text-[10px] mt-2 font-bold uppercase">{couponError}</p>}
-                  {appliedCode && <p className="text-green-600 text-[10px] mt-2 font-bold uppercase">✓ Đã áp dụng mã: {appliedCode}</p>}
+                  {appliedCode && <p className="text-green-600 text-[10px] mt-2 font-bold uppercase">Đã áp dụng mã: {appliedCode}</p>}
                 </div>
 
                 <div className="space-y-6 mb-10 text-sm">
@@ -269,3 +262,4 @@ export default function Cart() {
     </div>
   );
 }
+

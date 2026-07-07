@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useCartStore } from '@/src/store/cartStore';
-import { allProductsDB } from '@/src/data/products';
+import type { ProductFull } from '@/src/data/products';
+import { useProductStore } from '@/src/store/productStore';
 import { Copy, Check, ChevronRight, ShoppingBag, Zap, Star, TrendingUp, Gift, Flame } from 'lucide-react';
 
 // ─── Màu chủ đạo ────────────────────────────────────────────
@@ -11,67 +12,54 @@ const BRAND_LIGHT = '#F5EDE9';
 // ─── Voucher data ────────────────────────────────────────────
 const VOUCHERS = [
   { code: 'DEAL10', label: 'Giảm 10%', desc: 'Áp dụng tất cả đơn hàng', color: '#B05B43' },
-  { code: 'FREESHIP', label: 'Free Ship', desc: 'Miễn phí vận chuyển', color: '#2D7D46' },
+  { code: '0I1S9XE9GMXY', label: 'Giảm 200K', desc: 'Đơn từ 500K', color: '#2D7D46' },
   { code: 'SALE20', label: 'Giảm 20%', desc: 'Đơn từ 2 triệu', color: '#1A6B9A' },
   { code: 'VIP30', label: 'VIP -30%', desc: 'Dành riêng thành viên VIP', color: '#7B3FA0' },
   { code: 'DEAL10', label: 'Giảm 10%', desc: 'Áp dụng tất cả đơn hàng', color: '#B05B43' },
   { code: 'NEWBIE', label: 'Mới -15%', desc: 'Lần đầu mua hàng', color: '#C47A27' },
-  { code: 'FREESHIP', label: 'Free Ship', desc: 'Miễn phí vận chuyển', color: '#2D7D46' },
+  { code: 'T91RM6QPTDFJ', label: 'Giảm 300K', desc: 'Đơn từ 1 triệu', color: '#2D7D46' },
   { code: 'DEAL10', label: 'Giảm 10%', desc: 'Áp dụng tất cả đơn hàng', color: '#B05B43' },
 ];
 
 // ─── Combo data ──────────────────────────────────────────────
-const saleProducts = allProductsDB.filter(p => p.comparePrice);
+type ComboDefinition = {
+  id: string;
+  name: string;
+  desc: string;
+  sceneImg: string;
+  productIds: string[];
+};
 
-const COMBOS = [
+type ComboDealData = Omit<ComboDefinition, 'productIds'> & {
+  products: ProductFull[];
+  originalTotal: number;
+  comboPrice: number;
+};
+
+type HotSaleProduct = ProductFull & { stock: number; sold: number };
+
+const COMBO_DEFINITIONS: ComboDefinition[] = [
   {
     id: 'combo-phong-khach',
     name: 'Bộ Phòng Khách Hiện Đại',
     desc: 'Sofa + Ghế thư giãn + Đèn treo — bộ đôi hoàn hảo cho không gian sống',
     sceneImg: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&q=80',
-    originalTotal: 0,
-    comboPrice: 0,
-    products: [
-      allProductsDB.find(p => p.id === 'ghe-phong-khach-arctander'),
-      allProductsDB.find(p => p.id === 'sofa-2-cho-ngoi'),
-      allProductsDB.find(p => p.id === 'den-treo-sang-trong-hubert'),
-    ].filter(Boolean),
+    productIds: ['ghe-phong-khach-arctander', 'sofa-2-cho-ngoi', 'den-treo-sang-trong-hubert'],
   },
   {
     id: 'combo-phong-ngu',
     name: 'Bộ Phòng Ngủ Sang Trọng',
     desc: 'Đèn bàn + Ghế đọc sách + Tủ sách — tạo góc thư giãn hoàn hảo',
     sceneImg: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80',
-    originalTotal: 0,
-    comboPrice: 0,
-    products: [
-      allProductsDB.find(p => p.id === 'den-de-ban-gon-nhe-petite'),
-      allProductsDB.find(p => p.id === 'ghe-go-bap-benh-iconic'),
-      allProductsDB.find(p => p.id === 'tu-sach-go-tu-nhien'),
-    ].filter(Boolean),
+    productIds: ['den-de-ban-gon-nhe-petite', 'ghe-go-bap-benh-iconic', 'tu-sach-go-tu-nhien'],
   },
 ];
 
 // Tính giá combo (giảm 15%)
-COMBOS.forEach(combo => {
-  combo.originalTotal = combo.products.reduce((sum, p) => sum + (p?.price || 0), 0);
-  combo.comboPrice = Math.round(combo.originalTotal * 0.85);
-});
+// Combo pricing is calculated from the current product store inside the page.
 
 // ─── Top 5 Hot Sale ─────────────────────────────────────────
-const TOP5_SALE = allProductsDB
-  .filter(p => p.comparePrice)
-  .sort((a, b) => {
-    const discA = ((a.comparePrice! - a.price) / a.comparePrice!) * 100;
-    const discB = ((b.comparePrice! - b.price) / b.comparePrice!) * 100;
-    return discB - discA;
-  })
-  .slice(0, 5)
-  .map((p, i) => ({
-    ...p,
-    stock: [85, 72, 60, 45, 30][i],
-    sold: [215, 188, 156, 134, 97][i],
-  }));
+// Hot sale ranking is calculated from the current product store inside the page.
 
 // ─── Helpers ────────────────────────────────────────────────
 const fmt = (n: number) => new Intl.NumberFormat('vi-VN').format(n) + '₫';
@@ -258,7 +246,7 @@ function LuckySpinner() {
 // ════════════════════════════════════════════════════════════
 // COMPONENT: Combo Deal
 // ════════════════════════════════════════════════════════════
-function ComboDeal({ combo }: { combo: typeof COMBOS[0] }) {
+function ComboDeal({ combo }: { combo: ComboDealData }) {
   const { addToCart } = useCartStore();
   const [added, setAdded] = useState(false);
 
@@ -338,7 +326,7 @@ function ComboDeal({ combo }: { combo: typeof COMBOS[0] }) {
 // ════════════════════════════════════════════════════════════
 // COMPONENT: Hot Sale List
 // ════════════════════════════════════════════════════════════
-function HotSaleItem({ product, rank }: { product: typeof TOP5_SALE[0]; rank: number }) {
+function HotSaleItem({ product, rank }: { product: HotSaleProduct; rank: number }) {
   const { addToCart } = useCartStore();
   const [added, setAdded] = useState(false);
   const discountPct = Math.round(((product.comparePrice! - product.price) / product.comparePrice!) * 100);
@@ -399,6 +387,33 @@ function HotSaleItem({ product, rank }: { product: typeof TOP5_SALE[0]; rank: nu
 // MAIN PAGE: SalePage
 // ════════════════════════════════════════════════════════════
 export default function SalePage() {
+  const products = useProductStore((state) => state.products);
+  const combos = useMemo<ComboDealData[]>(
+    () =>
+      COMBO_DEFINITIONS.map((combo) => {
+        const comboProducts = combo.productIds
+          .map((id) => products.find((product) => product.id === id))
+          .filter((item): item is ProductFull => Boolean(item));
+        const originalTotal = comboProducts.reduce((sum, product) => sum + product.price, 0);
+        const { productIds: _productIds, ...comboInfo } = combo;
+        return {
+          ...comboInfo,
+          products: comboProducts,
+          originalTotal,
+          comboPrice: Math.round(originalTotal * 0.85),
+        };
+      }).filter((combo) => combo.products.length > 0),
+    [products],
+  );
+  const top5Sale = useMemo<HotSaleProduct[]>(
+    () =>
+      products
+        .filter((product) => product.comparePrice)
+        .sort((a, b) => ((b.comparePrice! - b.price) / b.comparePrice!) - ((a.comparePrice! - a.price) / a.comparePrice!))
+        .slice(0, 5)
+        .map((product, index) => ({ ...product, stock: [85, 72, 60, 45, 30][index], sold: [215, 188, 156, 134, 97][index] })),
+    [products],
+  );
   return (
     <>
       <style>{`
@@ -953,7 +968,7 @@ export default function SalePage() {
               <h2 className="mf-deal-section-title">🏠 Combo Decor — Mua Theo Bộ</h2>
               <p className="mf-deal-section-desc">Tiết kiệm đến 15% khi mua trọn bộ. Tất cả sản phẩm sẽ được thêm ngay vào giỏ hàng.</p>
             </div>
-            {COMBOS.map(combo => (
+            {combos.map(combo => (
               <ComboDeal key={combo.id} combo={combo} />
             ))}
           </div>
@@ -974,7 +989,7 @@ export default function SalePage() {
               <p className="mf-deal-section-desc">Top 5 sản phẩm đang được săn đón nhiều nhất. Hàng có hạn — đừng bỏ lỡ!</p>
             </div>
             <div className="mf-deal-hot-list">
-              {TOP5_SALE.map((product, i) => (
+              {top5Sale.map((product, i) => (
                 <HotSaleItem key={product.id} product={product} rank={i} />
               ))}
             </div>
