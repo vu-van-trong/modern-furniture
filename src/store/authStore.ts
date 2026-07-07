@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { api } from '@/src/lib/api';
+import { ApiError, api, type ApiFieldError } from '@/src/lib/api';
 
 export interface Address {
   id: string;
@@ -20,7 +20,7 @@ export interface User {
   password?: string;
 }
 
-type AuthResult = { success: boolean; message: string };
+type AuthResult = { success: boolean; message: string; errors?: ApiFieldError[] };
 type AuthState = {
   currentUser: User | null;
   registeredUsers: User[];
@@ -68,7 +68,11 @@ export const useAuthStore = create<AuthState>((set) => {
         applyUser(user);
         return { success: true, message: 'Đăng nhập thành công' };
       } catch (error) {
-        return { success: false, message: error instanceof Error ? error.message : 'Đăng nhập thất bại' };
+        return {
+          success: false,
+          message: error instanceof Error ? error.message : 'Đăng nhập thất bại',
+          errors: error instanceof ApiError ? error.errors : [],
+        };
       } finally {
         set({ isLoading: false, isInitialized: true });
       }
@@ -91,7 +95,11 @@ export const useAuthStore = create<AuthState>((set) => {
         applyUser(user);
         return { success: true, message: 'Đăng ký thành công' };
       } catch (error) {
-        return { success: false, message: error instanceof Error ? error.message : 'Đăng ký thất bại' };
+        return {
+          success: false,
+          message: error instanceof Error ? error.message : 'Đăng ký thất bại',
+          errors: error instanceof ApiError ? error.errors : [],
+        };
       } finally {
         set({ isLoading: false, isInitialized: true });
       }

@@ -47,6 +47,8 @@ const MENU_ITEMS = [
   },
 ];
 
+type AuthFieldErrors = Partial<Record<'loginEmail' | 'loginPassword' | 'fullName' | 'email' | 'phone' | 'password' | 'confirmPassword', string>>;
+
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
@@ -64,11 +66,26 @@ export default function Header() {
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [regForm, setRegData] = useState({ fullName: '', email: '', password: '', confirmPassword: '', phone: '' });
   const [authError, setAuthError] = useState('');
+  const [authFieldErrors, setAuthFieldErrors] = useState<AuthFieldErrors>({});
+
+  const clearAuthErrors = () => {
+    setAuthError('');
+    setAuthFieldErrors({});
+  };
+
+  const clearAuthFieldError = (field: keyof AuthFieldErrors) => {
+    setAuthFieldErrors((errors) => {
+      if (!errors[field]) return errors;
+      const next = { ...errors };
+      delete next[field];
+      return next;
+    });
+  };
 
   const resetAuthForms = () => {
     setLoginForm({ email: '', password: '' });
     setRegData({ fullName: '', email: '', password: '', confirmPassword: '', phone: '' });
-    setAuthError('');
+    clearAuthErrors();
   };
 
   const closeAuthModal = () => {
@@ -102,9 +119,15 @@ export default function Header() {
   // Auth Logic
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError('');
-    if (!loginForm.email || !loginForm.password) {
-      setAuthError('Vui lòng nhập đầy đủ thông tin');
+    clearAuthErrors();
+
+    const nextErrors: AuthFieldErrors = {};
+    if (!loginForm.email.trim()) nextErrors.loginEmail = 'Vui lòng nhập email';
+    else if (!/^\S+@\S+\.\S+$/.test(loginForm.email.trim())) nextErrors.loginEmail = 'Email chưa đúng định dạng';
+    if (!loginForm.password) nextErrors.loginPassword = 'Vui lòng nhập mật khẩu';
+
+    if (Object.keys(nextErrors).length > 0) {
+      setAuthFieldErrors(nextErrors);
       return;
     }
 
@@ -113,23 +136,38 @@ export default function Header() {
       closeAuthModal();
       showToast(`Chào mừng trở lại, ${loginForm.email}`);
     } else {
-      setAuthError('Email hoặc mật khẩu không chính xác');
+      if (result.errors?.length) {
+        const backendErrors: AuthFieldErrors = {};
+        result.errors.forEach((error) => {
+          if (error.path === 'email') backendErrors.loginEmail = error.message;
+          if (error.path === 'password') backendErrors.loginPassword = error.message;
+        });
+        setAuthFieldErrors(backendErrors);
+      }
+      setAuthError(result.message || 'Email hoặc mật khẩu không chính xác');
     }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError('');
-    if (!regForm.fullName || !regForm.email || !regForm.password || !regForm.phone) {
-      setAuthError('Vui lòng điền đầy đủ các trường bắt buộc');
-      return;
-    }
-    if (regForm.password !== regForm.confirmPassword) {
-      setAuthError('Mật khẩu xác nhận không khớp');
+    clearAuthErrors();
+
+    const nextErrors: AuthFieldErrors = {};
+    if (regForm.fullName.trim().length < 2) nextErrors.fullName = 'Họ tên cần ít nhất 2 ký tự';
+    if (!regForm.email.trim()) nextErrors.email = 'Vui lòng nhập email';
+    else if (!/^\S+@\S+\.\S+$/.test(regForm.email.trim())) nextErrors.email = 'Email chưa đúng định dạng';
+    if (!regForm.phone.trim()) nextErrors.phone = 'Vui lòng nhập số điện thoại';
+    else if (!/^[0-9+\-\s]{8,20}$/.test(regForm.phone.trim())) nextErrors.phone = 'Số điện thoại cần 8-20 chữ số';
+    if (regForm.password.length < 8) nextErrors.password = 'Mật khẩu cần ít nhất 8 ký tự';
+    if (!regForm.confirmPassword) nextErrors.confirmPassword = 'Vui lòng xác nhận mật khẩu';
+    else if (regForm.password !== regForm.confirmPassword) nextErrors.confirmPassword = 'Mật khẩu xác nhận không khớp';
+
+    if (Object.keys(nextErrors).length > 0) {
+      setAuthFieldErrors(nextErrors);
       return;
     }
 
-    const { success, message } = await register({
+    const result = await register({
       fullName: regForm.fullName,
       email: regForm.email,
       password: regForm.password,
@@ -138,13 +176,25 @@ export default function Header() {
       addresses: []
     });
 
-    if (!success) {
-      setAuthError(message);
+    if (!result.success) {
+      if (result.errors?.length) {
+        const backendErrors: AuthFieldErrors = {};
+        result.errors.forEach((error) => {
+          const path = error.path as keyof AuthFieldErrors;
+          if (['fullName', 'email', 'phone', 'password'].includes(path)) {
+            backendErrors[path] = error.message;
+          }
+        });
+        setAuthFieldErrors(backendErrors);
+      } else if (result.message.toLowerCase().includes('email')) {
+        setAuthFieldErrors({ email: result.message });
+      }
+      setAuthError(result.message);
       return;
     }
 
     closeAuthModal();
-    showToast(message);
+    showToast(result.message);
   };
 
   const handleLogout = async () => {
@@ -200,6 +250,17 @@ export default function Header() {
       borderRadius: '4px',
       fontSize: '14px',
       outline: 'none'
+    },
+    inputError: {
+      borderColor: '#d0021b',
+      backgroundColor: '#fff7f7',
+      marginBottom: '6px',
+    },
+    fieldError: {
+      color: '#d0021b',
+      fontSize: '12px',
+      margin: '-2px 0 12px',
+      textAlign: 'left',
     },
     button: {
       width: '100%',
@@ -439,13 +500,13 @@ export default function Header() {
 
             <div style={{ display: 'flex', marginBottom: '25px', borderBottom: '1px solid #eee' }}>
               <button 
-                onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                onClick={() => { setAuthMode('login'); clearAuthErrors(); }}
                 style={{ ...modalStyles.tabButton, borderBottomColor: authMode === 'login' ? '#9c4533' : 'transparent', color: authMode === 'login' ? '#9c4533' : '#888' }}
               >
                 ĐĂNG NHẬP
               </button>
               <button 
-                onClick={() => { setAuthMode('register'); setAuthError(''); }}
+                onClick={() => { setAuthMode('register'); clearAuthErrors(); }}
                 style={{ ...modalStyles.tabButton, borderBottomColor: authMode === 'register' ? '#9c4533' : 'transparent', color: authMode === 'register' ? '#9c4533' : '#888' }}
               >
                 ĐĂNG KÝ
@@ -459,21 +520,23 @@ export default function Header() {
                 <input 
                   type="email" 
                   placeholder="Email" 
-                  style={modalStyles.input}
+                  style={{ ...modalStyles.input, ...(authFieldErrors.loginEmail ? modalStyles.inputError : {}) }}
                   value={loginForm.email}
                   autoComplete="off"
                   name="mf-login-email"
-                  onChange={e => setLoginForm({...loginForm, email: e.target.value})}
+                  onChange={e => { setLoginForm({...loginForm, email: e.target.value}); clearAuthFieldError('loginEmail'); }}
                 />
+                {authFieldErrors.loginEmail && <div style={modalStyles.fieldError}>{authFieldErrors.loginEmail}</div>}
                 <input 
                   type="password" 
                   placeholder="Mật khẩu" 
-                  style={modalStyles.input}
+                  style={{ ...modalStyles.input, ...(authFieldErrors.loginPassword ? modalStyles.inputError : {}) }}
                   value={loginForm.password}
                   autoComplete="new-password"
                   name="mf-login-password"
-                  onChange={e => setLoginForm({...loginForm, password: e.target.value})}
+                  onChange={e => { setLoginForm({...loginForm, password: e.target.value}); clearAuthFieldError('loginPassword'); }}
                 />
+                {authFieldErrors.loginPassword && <div style={modalStyles.fieldError}>{authFieldErrors.loginPassword}</div>}
                 <button type="submit" style={modalStyles.button}>Đăng nhập</button>
                 <p style={{ textAlign: 'center', fontSize: '13px', marginTop: '15px', color: '#666' }}>
                   Quên mật khẩu? <span style={{ color: '#9c4533', cursor: 'pointer' }}>Lấy lại tại đây</span>
@@ -484,38 +547,43 @@ export default function Header() {
                 <input 
                   type="text" 
                   placeholder="Họ và tên *" 
-                  style={modalStyles.input}
+                  style={{ ...modalStyles.input, ...(authFieldErrors.fullName ? modalStyles.inputError : {}) }}
                   value={regForm.fullName}
-                  onChange={e => setRegData({...regForm, fullName: e.target.value})}
+                  onChange={e => { setRegData({...regForm, fullName: e.target.value}); clearAuthFieldError('fullName'); }}
                 />
+                {authFieldErrors.fullName && <div style={modalStyles.fieldError}>{authFieldErrors.fullName}</div>}
                 <input 
                   type="email" 
                   placeholder="Email *" 
-                  style={modalStyles.input}
+                  style={{ ...modalStyles.input, ...(authFieldErrors.email ? modalStyles.inputError : {}) }}
                   value={regForm.email}
-                  onChange={e => setRegData({...regForm, email: e.target.value})}
+                  onChange={e => { setRegData({...regForm, email: e.target.value}); clearAuthFieldError('email'); }}
                 />
+                {authFieldErrors.email && <div style={modalStyles.fieldError}>{authFieldErrors.email}</div>}
                 <input 
                   type="tel" 
                   placeholder="Số điện thoại *" 
-                  style={modalStyles.input}
+                  style={{ ...modalStyles.input, ...(authFieldErrors.phone ? modalStyles.inputError : {}) }}
                   value={regForm.phone}
-                  onChange={e => setRegData({...regForm, phone: e.target.value})}
+                  onChange={e => { setRegData({...regForm, phone: e.target.value}); clearAuthFieldError('phone'); }}
                 />
+                {authFieldErrors.phone && <div style={modalStyles.fieldError}>{authFieldErrors.phone}</div>}
                 <input 
                   type="password" 
                   placeholder="Mật khẩu *" 
-                  style={modalStyles.input}
+                  style={{ ...modalStyles.input, ...(authFieldErrors.password ? modalStyles.inputError : {}) }}
                   value={regForm.password}
-                  onChange={e => setRegData({...regForm, password: e.target.value})}
+                  onChange={e => { setRegData({...regForm, password: e.target.value}); clearAuthFieldError('password'); clearAuthFieldError('confirmPassword'); }}
                 />
+                {authFieldErrors.password && <div style={modalStyles.fieldError}>{authFieldErrors.password}</div>}
                 <input 
                   type="password" 
                   placeholder="Xác nhận mật khẩu *" 
-                  style={modalStyles.input}
+                  style={{ ...modalStyles.input, ...(authFieldErrors.confirmPassword ? modalStyles.inputError : {}) }}
                   value={regForm.confirmPassword}
-                  onChange={e => setRegData({...regForm, confirmPassword: e.target.value})}
+                  onChange={e => { setRegData({...regForm, confirmPassword: e.target.value}); clearAuthFieldError('confirmPassword'); }}
                 />
+                {authFieldErrors.confirmPassword && <div style={modalStyles.fieldError}>{authFieldErrors.confirmPassword}</div>}
                 <button type="submit" style={modalStyles.button}>Đăng ký</button>
               </form>
             )}
