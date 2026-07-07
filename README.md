@@ -1,73 +1,62 @@
-# React + TypeScript + Vite
+# Modern Furniture - Fullstack Website
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Website bán nội thất fullstack, gồm giao diện người dùng, giỏ hàng, đặt hàng, đăng nhập/đăng ký và trang quản trị.
 
-Currently, two official plugins are available:
+## Thông tin demo nộp bài
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Website: https://modern-furniture-delta.vercel.app
+- Trang quản trị: https://modern-furniture-delta.vercel.app/admin
+- GitHub: https://github.com/vu-van-trong/modern-furniture
 
-## React Compiler
+### Tài khoản admin
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```text
+Email: admin@modernfurniture.vn
+Password: Vuvantrong2006
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Chức năng chính
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- Đăng ký / đăng nhập tài khoản.
+- Xem danh sách sản phẩm và chi tiết sản phẩm.
+- Giỏ hàng.
+- Áp dụng mã giảm giá.
+- Đặt hàng.
+- Xem lịch sử đơn hàng.
+- Admin quản lý sản phẩm.
+- Admin quản lý đơn hàng.
+- Admin quản lý người dùng.
+- Form báo lỗi theo từng ô nhập liệu.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Công nghệ sử dụng
+
+- Frontend: React, TypeScript, Vite.
+- Backend: Express API.
+- Database: Supabase PostgreSQL.
+- ORM: Prisma.
+- Deploy: Vercel.
+
+## Chạy local
+
+```bash
+npm install
+npm run dev
+```
+
+Website local chạy tại:
+
+```text
+http://localhost:3000
+```
+
+API local chạy tại:
+
+```text
+http://localhost:3001
+```
+
+## Build
+
+```bash
+npm run build
 ```

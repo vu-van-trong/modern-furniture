@@ -1,5 +1,12 @@
 # Fullstack setup
 
+## Demo submission
+
+- Website: https://modern-furniture-delta.vercel.app
+- Admin dashboard: https://modern-furniture-delta.vercel.app/admin
+- Admin email: `admin@modernfurniture.vn`
+- Admin password: `Vuvantrong2006`
+
 ## Local development
 
 1. Copy `.env.example` to `.env` and provide the Supabase URLs.
