@@ -19,17 +19,35 @@ app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(
   cors({
-    origin: process.env.APP_URL || 'http://localhost:3000',
+    origin: process.env.APP_URL || true,
     credentials: true,
   }),
 );
+
+const isAllowedOrigin = (origin: string, req: express.Request) => {
+  const allowedOrigins = new Set(
+    [
+      process.env.APP_URL,
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      `https://${process.env.VERCEL_URL}`,
+      `${req.protocol}://${req.get('host')}`,
+    ].filter(Boolean),
+  );
+
+  return allowedOrigins.has(origin);
+};
+
 app.use((req, res, next) => {
   if (process.env.NODE_ENV !== 'production' || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     return next();
   }
   const origin = req.get('origin');
-  if (origin && origin !== process.env.APP_URL) {
-    return res.status(403).json({ message: 'Nguồn yêu cầu không hợp lệ' });
+  if (origin && !isAllowedOrigin(origin, req)) {
+    return res.status(403).json({
+      message: 'Nguồn yêu cầu không hợp lệ',
+      errors: [{ path: 'origin', message: 'Domain web chưa khớp với cấu hình máy chủ' }],
+    });
   }
   return next();
 });
